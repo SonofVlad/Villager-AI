@@ -1,7 +1,9 @@
-param($variant='baseline', $round=1)
+param([ValidateSet('baseline','auto','maximum')]$variant='baseline', $round=1)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 if ($env:MC_EULA -ne 'true'){throw 'Set MC_EULA=true after reviewing the Minecraft EULA'}
+$originalLocation=Get-Location
+try {
 foreach($mc in '26.1.2','26.2','26.3','26.4.1'){
  Set-Location "$PSScriptRoot/build/$mc"
  $cp=@("META-INF/versions/$mc/server-$mc.jar")+(Get-ChildItem META-INF/libraries -Recurse -Filter *.jar).FullName + (Get-ChildItem fabric-loader*.jar,sponge*.jar).FullName
@@ -32,3 +34,4 @@ pause-when-empty-seconds=-1
  java -Xmx2G -XX:ActiveProcessorCount=4 '-Dfabric.addMods=bench.jar' -jar fabric.jar nogui | Tee-Object console.log | Select-String 'VLRESULT|ERROR|Exception'
  if((Select-String VLRESULT console.log).Count -ne 4){throw "Failed $mc"}
 }
+} finally {Set-Location $originalLocation}

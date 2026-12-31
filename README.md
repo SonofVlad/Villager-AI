@@ -6,10 +6,10 @@ Server-side Fabric mod for the AsceticCraft Minecraft server. Reduce villager AI
 
 Minecraft | Mod | Minimum Fabric Loader | Java
 ---|---|---|---
-[26.4.1 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.0.0-mc26.4.1/Villager_Lullaby_2.0.0_MC26.4.1.jar) | 2.0.0 | 0.20.1 | 25
-[26.3 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.0.0-mc26.3/Villager_Lullaby_2.0.0_MC26.3.jar) | 2.0.0 | 0.20.1 | 25
-[26.2 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.0.0-mc26.2/Villager_Lullaby_2.0.0_MC26.2.jar) | 2.0.0 | 0.20.1 | 25
-[26.1.2 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.0.0-mc26.1.2/Villager_Lullaby_2.0.0_MC26.1.2.jar) | 2.0.0 | 0.20.1 | 25
+[26.4.1 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.1.0-mc26.4.1/Villager_Lullaby_2.1.0_MC26.4.1.jar) | 2.1.0 | 0.20.1 | 25
+[26.3 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.1.0-mc26.3/Villager_Lullaby_2.1.0_MC26.3.jar) | 2.1.0 | 0.20.1 | 25
+[26.2 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.1.0-mc26.2/Villager_Lullaby_2.1.0_MC26.2.jar) | 2.1.0 | 0.20.1 | 25
+[26.1.2 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v2.1.0-mc26.1.2/Villager_Lullaby_2.1.0_MC26.1.2.jar) | 2.1.0 | 0.20.1 | 25
 [1.21.11 JAR](https://github.com/SonofVlad/Villager-AI/releases/download/v1.1.3-mc1.21.11/Villager_Lullaby_Fabric_1.1.3_MC1.21.11.jar) | 1.1.3 | 0.18.4 | 21
 
 ## Install
@@ -90,6 +90,8 @@ threat_check_ticks=10
 ```
 
 Mobs on Minecraft's villager threat list check for villagers within 12 blocks every 10 AI ticks, staggered by entity ID. The alert restores full AI for 100 ticks after the last detection. It works through walls and leaves actual fleeing to vanilla sensors. Set `wake_radius=0` to disable these checks. A nearby zombie in an iron farm may keep free-range villagers awake. Gold and Emerald still take priority.
+
+[2.1 benchmark results and methodology](BENCHMARKS.md)
 
 ## Historical performance
 
