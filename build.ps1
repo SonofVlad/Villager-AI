@@ -2,6 +2,7 @@ param([ValidateSet('26.1.2','26.2','26.3','26.4.1')]$mc='26.4.1')
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location (New-Item -ItemType Directory "$PSScriptRoot/build/$mc" -Force)
+if(Test-Path 'mods/Villager_Lullaby_2.0.0_*.jar'){throw 'Use a fresh build directory'}
 $manifest=Invoke-RestMethod https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
 $info=Invoke-RestMethod ($manifest.versions | Where-Object id -eq $mc).url
 Invoke-WebRequest $info.downloads.server.url -OutFile server.jar
@@ -20,7 +21,7 @@ javac -proc:none -encoding UTF-8 -cp ($cp -join $sep) -d $d.FullName $src
 Copy-Item ../../src/main/resources/* $d
 (Get-Content "$d/fabric.mod.json" -Raw).Replace('26.4.1',$mc) | Set-Content "$d/fabric.mod.json" -Encoding utf8NoBOM
 New-Item -ItemType Directory mods -Force | Out-Null
-jar cf "mods/Villager_Lullaby_2.0.0_MC$mc.jar" -C $d.FullName .
+jar cf "mods/Villager_Lullaby_2.1.0_MC$mc.jar" -C $d.FullName .
 javac -proc:none -cp (($cp + $d.FullName) -join $sep) -d probe ../../probe/Probe.java
 Copy-Item ../../probe/*.json probe
 jar cf probe.jar -C probe .

@@ -2,7 +2,7 @@ param($mc)
 if ($env:MC_EULA -ne 'true') {throw 'Review the Minecraft EULA before setting MC_EULA=true'}
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/build/$mc"
-if(Test-Path world){throw 'Use a fresh build directory for each test'}
+$worldName="test-$([guid]::NewGuid())"
 'eula=true' | Set-Content eula.txt
 @'
 server-ip=127.0.0.1
@@ -14,6 +14,7 @@ view-distance=3
 simulation-distance=3
 pause-when-empty-seconds=-1
 '@ | Set-Content server.properties
+"level-name=$worldName" | Add-Content server.properties
 function Invoke-TestServer($stage){
  $info=[Diagnostics.ProcessStartInfo]::new((Get-Command java).Source)
  $info.WorkingDirectory=(Get-Location).Path
@@ -30,6 +31,7 @@ function Invoke-TestServer($stage){
    if((Test-Path logs/latest.log) -and (Select-String 'Done \(' logs/latest.log -Quiet)){break}
    Start-Sleep -Seconds 1
   }
+  if($i -eq 75){throw 'Startup timed out'}
   $writer=$p.StandardInput
   $writer.AutoFlush=$true
   $writer.WriteLine('villagerlullaby status')
@@ -51,6 +53,10 @@ function Invoke-TestServer($stage){
    $writer.WriteLine('fill 0 99 0 15 99 15 emerald_block')
   }
   Start-Sleep -Seconds 2
+  $writer.WriteLine('villagerlullaby performance')
+  $writer.WriteLine('villagerlullaby hotspots')
+  $writer.WriteLine('villagerlullaby adaptive maximum')
+  $writer.WriteLine('villagerlullaby adaptive auto')
   $writer.WriteLine('villagerlullaby stats')
   $writer.WriteLine('execute positioned 1 100 3 run villagerlullaby inspect')
   if($stage -eq 3){
@@ -62,11 +68,11 @@ function Invoke-TestServer($stage){
   $writer.WriteLine('stop')
   if(!$p.WaitForExit(30000)){throw 'shutdown'}
   Copy-Item logs/latest.log "stage$stage.log"
-  foreach($pattern in @('emerald stasis: 21','AI rate: suspended','Configuration reloaded','Villager Lullaby 2.0.0')){
+  foreach($pattern in @('emerald stasis: 21','AI rate: suspended','Configuration reloaded','AI skipped','total 21','MAXIMUM','Villager Lullaby 2.1.0')){
    if(!(Select-String $pattern logs/latest.log -Quiet)){throw "$mc missing $pattern"}
   }
   if($stage -eq 3 -and !(Select-String 'Position: 6, 100, 1' logs/latest.log -Quiet)){throw 'motion'}
-  if($stage -eq 2 -and (Select-String 'PASS ' logs/latest.log).Count -ne 3){throw 'probe'}
+  if($stage -eq 2 -and (Select-String 'PASS ' logs/latest.log).Count -ne 4){throw 'probe'}
   if(Select-String '/ERROR|AssertionError' logs/latest.log -Quiet){throw 'server error'}
  } finally {if(!$p.HasExited){$p.StandardInput.WriteLine('stop')}}
 }

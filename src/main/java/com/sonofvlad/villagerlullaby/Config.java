@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public final class Config {
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 3;
     private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("villager-lullaby.properties");
 
     public static boolean emeraldStasis = true;
@@ -25,6 +25,10 @@ public final class Config {
     public static int farAiInterval = 10;
     public static int dormantAiInterval = 20;
     public static int playerCheckInterval = 20;
+
+    public static int cooldown, wakeRadius, wakeTicks, scanTicks;
+    public static final int[] thresholds = {25,35,45};
+    public static final int[][] intervals = {{5,20,40},{10,20,50},{20,40,100}};
 
     private Config() {
     }
@@ -73,6 +77,26 @@ public final class Config {
         playerCheckInterval = boundedInterval(properties, "player_check_interval", playerCheckInterval);
 
         Properties normalized = defaults();
+        Adaptive.Mode mode;
+        try {
+            mode = Adaptive.Mode.valueOf(properties.getProperty("adaptive_mode","auto").trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException invalid) {
+            mode = Adaptive.Mode.AUTO;
+        }
+        Adaptive.select(mode);
+        normalized.setProperty("adaptive_mode",mode.name().toLowerCase(java.util.Locale.ROOT));
+        cooldown = setting(properties,normalized,"cooldown_ticks",200,0,6000);
+        wakeRadius = setting(properties,normalized,"wake_radius",12,0,32);
+        wakeTicks = setting(properties,normalized,"wake_ticks",100,1,1200);
+        scanTicks = setting(properties,normalized,"threat_check_ticks",10,1,100);
+        String[] bands = {"medium","far","dormant"};
+        for (int i=0; i<3; i++) {
+            String prefix = Adaptive.Mode.values()[i+2].name().toLowerCase(java.util.Locale.ROOT);
+            thresholds[i] = setting(properties,normalized,prefix+"_mspt",25+i*10,i==0 ? 3 : thresholds[i-1]+1,998+i);
+            for (int j=0;j<3;j++) {
+                intervals[i][j] = setting(properties,normalized,prefix+"_"+bands[j]+"_interval",intervals[i][j],1,200);
+            }
+        }
         try {
             Files.createDirectories(PATH.getParent());
             try (Writer writer = Files.newBufferedWriter(PATH)) {
@@ -98,6 +122,12 @@ public final class Config {
         properties.setProperty("dormant_ai_interval", Integer.toString(dormantAiInterval));
         properties.setProperty("player_check_interval", Integer.toString(playerCheckInterval));
         return properties;
+    }
+
+    private static int setting(Properties from, Properties to, String key, int fallback, int min, int max) {
+        int n = Math.clamp(integer(from,key,fallback),min,max);
+        to.setProperty(key,Integer.toString(n));
+        return n;
     }
 
     private static boolean bool(Properties properties, String key, boolean fallback) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "villager_lullaby",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Villager Lullaby",
   "description": "Server-side villager AI throttling, Emerald Block stasis, unlimited trades, and stable demand pricing.",
   "authors": ["SonofVlad"],

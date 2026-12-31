@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- Automatically adjust distant villager AI using the server's rolling tick time. Add manual profiles, cooldown and recovery thresholds.
+- Alert nearby villagers from staggered hostile checks. Keep Emerald stasis and Gold exemptions intact.
+- Add performance, hotspots and adaptive commands. Display measured AI skips separately from server MSPT.
+- Expand the server regression suite and add a repeatable benchmark for the four 26.x releases.
+
 ## 2.0.0
 
 - Added server builds for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 on Java 25.

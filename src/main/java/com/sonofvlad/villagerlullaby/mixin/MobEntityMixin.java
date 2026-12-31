@@ -1,6 +1,7 @@
 package com.sonofvlad.villagerlullaby.mixin;
 
 import com.sonofvlad.villagerlullaby.Config;
+import com.sonofvlad.villagerlullaby.Adaptive;
 import com.sonofvlad.villagerlullaby.VillagerMode;
 import com.sonofvlad.villagerlullaby.VillagerStateAccess;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Mob.class)
 public abstract class MobEntityMixin implements VillagerStateAccess {
+    @Unique private int villagerLullaby$awakeUntil;
     @Unique private int villagerLullaby$aiInterval = 1;
     @Unique private VillagerMode villagerLullaby$mode = VillagerMode.FULL;
 
@@ -38,6 +40,18 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void villagerLullaby$throttleVillagerAi(CallbackInfo ci) {
         if (!((Object)this instanceof Villager villager)) {
+            if (Config.freeRangeThrottling && Config.wakeRadius > 0) {
+                Mob mob = (Mob)(Object)this;
+                if (Math.floorMod(mob.tickCount + mob.getId(), Config.scanTicks) == 0
+                    && ThreatTypes.types().containsKey(mob.getType())) {
+                    int r = Config.wakeRadius;
+                    for (Villager nearby : mob.level().getEntitiesOfClass(Villager.class, mob.getBoundingBox().inflate(r))) {
+                        if (nearby.distanceToSqr(mob) <= r*r) {
+                            ((MobEntityMixin)(Object)nearby).villagerLullaby$awakeUntil = nearby.tickCount + Config.wakeTicks;
+                        }
+                    }
+                }
+            }
             return;
         }
 
@@ -48,6 +62,7 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
         if (standingBlock.is(Blocks.GOLD_BLOCK)) {
             this.villagerLullaby$aiInterval = 1;
             this.villagerLullaby$mode = VillagerMode.GOLD_EXEMPT;
+            Adaptive.record(false);
             return;
         }
 
@@ -55,11 +70,13 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
             if (villager.isTrading()) {
                 this.villagerLullaby$aiInterval = 1;
                 this.villagerLullaby$mode = VillagerMode.TRADING;
+                Adaptive.record(false);
                 return;
             }
             this.villagerLullaby$aiInterval = 0;
             this.villagerLullaby$mode = VillagerMode.EMERALD_STASIS;
             villager.getNavigation().stop();
+            Adaptive.record(true);
             ci.cancel();
             return;
         }
@@ -67,18 +84,21 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
         if (villager.isTrading()) {
             this.villagerLullaby$aiInterval = 1;
             this.villagerLullaby$mode = VillagerMode.TRADING;
+            Adaptive.record(false);
             return;
         }
 
         if (!Config.freeRangeThrottling) {
             this.villagerLullaby$aiInterval = 1;
             this.villagerLullaby$mode = VillagerMode.FULL;
+            Adaptive.record(false);
             return;
         }
 
-        if (villager.hurtTime > 0 || villager.isOnFire()) {
+        if (villager.tickCount < this.villagerLullaby$awakeUntil || villager.hurtTime > 0 || villager.isOnFire()) {
             this.villagerLullaby$aiInterval = 1;
             this.villagerLullaby$mode = VillagerMode.EMERGENCY;
+            Adaptive.record(false);
             return;
         }
 
@@ -87,6 +107,7 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
             || villager.getBrain().getMemory(MemoryModuleType.NEAREST_HOSTILE).isPresent()) {
             this.villagerLullaby$aiInterval = 1;
             this.villagerLullaby$mode = VillagerMode.EMERGENCY;
+            Adaptive.record(false);
             return;
         }
 
@@ -102,7 +123,10 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
         this.villagerLullaby$mode = this.villagerLullaby$aiInterval == 1 ? VillagerMode.FULL : VillagerMode.THROTTLED;
 
         if (Math.floorMod(phase, this.villagerLullaby$aiInterval) != 0) {
+            Adaptive.record(true);
             ci.cancel();
+        } else {
+            Adaptive.record(false);
         }
     }
 
@@ -135,7 +159,7 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
 
         Player player = world.getNearestPlayer(villager, Config.farDistance);
         if (player == null) {
-            return Config.dormantAiInterval;
+            return Adaptive.interval(Config.dormantAiInterval,2);
         }
 
         double squaredDistance = villager.distanceToSqr(player);
@@ -143,8 +167,8 @@ public abstract class MobEntityMixin implements VillagerStateAccess {
             return 1;
         }
         if (squaredDistance <= (double)Config.mediumDistance * Config.mediumDistance) {
-            return Config.mediumAiInterval;
+            return Adaptive.interval(Config.mediumAiInterval,0);
         }
-        return Config.farAiInterval;
+        return Adaptive.interval(Config.farAiInterval,1);
     }
 }

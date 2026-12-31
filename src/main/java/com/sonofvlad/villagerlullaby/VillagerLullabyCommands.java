@@ -22,11 +22,25 @@ public final class VillagerLullabyCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var adaptive = Commands.literal("adaptive").executes(ctx -> status(ctx.getSource()));
+        for (Adaptive.Mode mode : Adaptive.Mode.values()) {
+            adaptive.then(Commands.literal(mode.name().toLowerCase(Locale.ROOT)).executes(ctx -> {
+                Adaptive.select(mode);
+                line(ctx.getSource(), Adaptive.report(ctx.getSource().getServer()));
+                return 1;
+            }));
+        }
         dispatcher.register(
             Commands.literal("villagerlullaby")
                 .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
                 .executes(context -> status(context.getSource()))
                 .then(Commands.literal("status").executes(context -> status(context.getSource())))
+                .then(adaptive)
+                .then(Commands.literal("hotspots").executes(ctx -> hotspots(ctx.getSource())))
+                .then(Commands.literal("performance").executes(ctx -> {
+                    heading(ctx.getSource(),Adaptive.report(ctx.getSource().getServer()));
+                    return stats(ctx.getSource());
+                }))
                 .then(Commands.literal("stats").executes(context -> stats(context.getSource())))
                 .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
                 .then(Commands.literal("inspect").executes(context -> inspect(context.getSource())))
@@ -44,12 +58,43 @@ public final class VillagerLullabyCommands {
         line(source, "Free-range throttling: " + enabled(Config.freeRangeThrottling));
         line(source, "Infinite villager trades: " + enabled(Config.infiniteVillagerTrades));
         line(source, "Demand inflation disabled: " + enabled(Config.disableDemandInflation));
+        line(source, Adaptive.report(source.getServer()));
         line(source, "AI ranges: 0–" + Config.fullSpeedDistance + " = 1/1, "
-            + Config.fullSpeedDistance + "–" + Config.mediumDistance + " = 1/" + Config.mediumAiInterval + ", "
-            + Config.mediumDistance + "–" + Config.farDistance + " = 1/" + Config.farAiInterval + ", beyond = 1/"
-            + Config.dormantAiInterval);
+            + Config.fullSpeedDistance + "–" + Config.mediumDistance + " = 1/" + Adaptive.interval(Config.mediumAiInterval,0) + ", "
+            + Config.mediumDistance + "–" + Config.farDistance + " = 1/" + Adaptive.interval(Config.farAiInterval,1) + ", beyond = 1/"
+            + Adaptive.interval(Config.dormantAiInterval,2));
         line(source, "Config: " + Config.path());
         return 1;
+    }
+
+    private static int hotspots(CommandSourceStack source) {
+        record Chunk(String dimension, int x, int z) {}
+        class Counts {
+            int total, stasis, throttled;
+        }
+        Map<Chunk, Counts> chunks = new java.util.HashMap<>();
+        for (ServerLevel world : source.getServer().getAllLevels()) {
+            for (Villager v : world.getEntities(EntityTypeTest.forClass(Villager.class), Entity::isAlive)) {
+                var pos = v.blockPosition();
+                Chunk chunk = new Chunk(world.dimension().identifier().toString(), pos.getX() >> 4, pos.getZ() >> 4);
+                Counts c = chunks.computeIfAbsent(chunk, k -> new Counts());
+                c.total++;
+                switch (((VillagerStateAccess)v).villagerLullaby$getMode()) {
+                    case EMERALD_STASIS -> c.stasis++;
+                    case THROTTLED -> c.throttled++;
+                    default -> {}
+                }
+            }
+        }
+        heading(source,"Top loaded villager chunks (chunk X, Z)");
+        chunks.entrySet().stream().sorted((a,b) -> Integer.compare(b.getValue().total,a.getValue().total))
+            .limit(10).forEach(entry -> {
+                Chunk k = entry.getKey();
+                Counts c = entry.getValue();
+                line(source,k.dimension()+" ("+k.x()+", "+k.z()+") total "+c.total+
+                    ", stasis "+c.stasis+", throttled "+c.throttled+", full "+(c.total-c.stasis-c.throttled));
+            });
+        return chunks.size();
     }
 
     private static int stats(CommandSourceStack source) {
