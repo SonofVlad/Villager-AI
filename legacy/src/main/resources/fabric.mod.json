@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "villager_lullaby",
+  "version": "${version}",
+  "name": "Villager Lullaby",
+  "description": "Server-side villager AI throttling, Emerald Block stasis, unlimited trades, and stable demand pricing.",
+  "authors": ["SonofVlad"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.sonofvlad.villagerlullaby.VillagerLullaby"]
+  },
+  "mixins": ["villager_lullaby.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}

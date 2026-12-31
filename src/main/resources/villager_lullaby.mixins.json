@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.sonofvlad.villagerlullaby.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CommandManagerMixin",
+    "MerchantEntityMixin",
+    "MobEntityMixin",
+    "TradeOfferMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

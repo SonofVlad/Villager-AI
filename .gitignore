@@ -1,0 +1,9 @@
+build/
+.gradle/
+*.log
+*.class
+*.jar
+!legacy/gradle/wrapper/gradle-wrapper.jar
+.idea/
+.vscode/
+run/
